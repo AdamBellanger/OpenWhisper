@@ -1,0 +1,56 @@
+services:
+  whisper-service:
+    build:
+      context: ./whisper-service
+      args:
+        # Modèle baked dans l'image au build (évite le cold start).
+        WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    volumes:
+      # Persiste les modèles téléchargés (small baked + medium/large à la demande).
+      - whisper_cache:/root/.cache/whisper
+    networks:
+      - openwhisper_network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      WHISPER_SERVICE_URL: ${WHISPER_SERVICE_URL:-http://whisper-service:5000}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-1024}
+      PORT: 3001
+    depends_on:
+      - whisper-service
+    networks:
+      - openwhisper_network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Vide → appels /api relatifs proxifiés par nginx vers le backend.
+        VITE_API_URL: ${VITE_API_URL:-}
+    depends_on:
+      - backend
+    expose:
+      - "80"
+    networks:
+      - openwhisper_network
+      - services_default
+    restart: unless-stopped
+    # Pour tester en local sans Nginx Proxy Manager, décommentez :
+    # ports:
+    #   - "3000:80"
+
+volumes:
+  whisper_cache:
+
+networks:
+  openwhisper_network:
+    driver: bridge
+  # Réseau partagé avec Nginx Proxy Manager (créé par sa stack).
+  services_default:
+    external: true
