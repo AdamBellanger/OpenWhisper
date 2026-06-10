@@ -1029,3 +1029,18 @@ a.footer__pill:hover {
     transition: none !important;
   }
 }
+
+/* --- Footer fix : colle en bas de page --- */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app {
+  flex: 1;
+}
+
+.footer {
+  margin-top: auto;
+}
